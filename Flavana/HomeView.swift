@@ -41,7 +41,7 @@ struct HomeView: View {
             .presentationCornerRadius(28)
         }
         .alert("Сигнал отправлен", isPresented: $askToCall) {
-            if Telegram.username(me.other) != nil {
+            if Telegram.id(me.other) != nil {
                 Button("Позвонить \(me.other.dative)") { Telegram.open(me.other, with: openURL) }
             }
             Button("Потом", role: .cancel) {}
@@ -156,9 +156,9 @@ struct HomeView: View {
                 Label("Позвонить \(me.other.dative)", systemImage: "phone.fill")
             }
             .buttonStyle(BigButtonStyle(fill: Theme.warm, fg: Theme.bg))
-            .disabled(Telegram.username(me.other) == nil)
-            Text(Telegram.username(me.other) == nil
-                 ? "Впиши Telegram \(me.other.genitive) в Config.swift."
+            .disabled(Telegram.id(me.other) == nil)
+            Text(Telegram.id(me.other) == nil
+                 ? "Добавь Telegram ID \(me.other.genitive) в Config.swift."
                  : "Откроется чат в Telegram, там нажми на трубку.")
                 .font(.footnote).foregroundStyle(Theme.muted)
         }

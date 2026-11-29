@@ -117,20 +117,16 @@ enum Haptic {
 }
 
 enum Telegram {
-    static func username(_ p: Person) -> String? {
-        let raw = (Config.telegram[p] ?? "")
-            .trimmingCharacters(in: .whitespaces)
-            .replacingOccurrences(of: "@", with: "")
-        return raw.isEmpty || raw.hasPrefix("your_") ? nil : raw
-    }
+    static func id(_ p: Person) -> Int64? { Config.telegram[p] }
 
+    /// Открывает чат с человеком в приложении Telegram; звонок — кнопкой-трубкой в чате.
     @MainActor
     static func open(_ p: Person, with openURL: OpenURLAction) {
-        guard let u = username(p) else { return }
-        if let app = URL(string: "tg://resolve?domain=\(u)"), UIApplication.shared.canOpenURL(app) {
-            openURL(app)
-        } else if let web = URL(string: "https://t.me/\(u)") {
-            openURL(web)
+        guard let id = id(p), let url = URL(string: "tg://user?id=\(id)") else { return }
+        if UIApplication.shared.canOpenURL(url) {
+            openURL(url)
+        } else if let store = URL(string: "https://apps.apple.com/app/telegram-messenger/id686449807") {
+            openURL(store)
         }
     }
 }

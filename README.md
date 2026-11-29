@@ -43,8 +43,8 @@ insert into public.signals(sender, kind, tone, label) values ('anya','ok','warm'
 ## 4. Открыть в Xcode на MacBook
 
 ```bash
-git clone https://github.com/StraightLine-Slava/flavana.git
-open flavana/Flavana.xcodeproj
+git clone https://github.com/StraightLine-Slava/FLAVANA_BOTAPP.git
+open FLAVANA_BOTAPP/Flavana.xcodeproj
 ```
 
 Xcode сам скачает пакет Supabase (подожди, пока внизу пропадёт «Resolving packages»).

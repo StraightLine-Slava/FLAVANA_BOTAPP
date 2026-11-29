@@ -8,7 +8,8 @@ create table if not exists public.members (
   role        text primary key check (role in ('slava','anya')),
   tg_chat_id  bigint
 );
-insert into public.members(role) values ('slava'), ('anya') on conflict do nothing;
+insert into public.members(role, tg_chat_id) values ('slava', 5545597967), ('anya', 1489757670)
+  on conflict (role) do update set tg_chat_id = excluded.tg_chat_id;
 
 -- Сигналы и вопросы
 create table if not exists public.signals (
@@ -120,8 +121,7 @@ create trigger flavana_reply_tg after insert on public.replies
 -- ПОСЛЕ создания бота (см. README), отдельным запросом:
 --
 -- select vault.create_secret('ТОКЕН_ОТ_BOTFATHER', 'flavana_bot_token');
--- update public.members set tg_chat_id = 111111111 where role = 'slava';
--- update public.members set tg_chat_id = 222222222 where role = 'anya';
+-- (chat_id Славы и Ани уже записаны выше)
 --
 -- Проверка: отправь тестовый сигнал от Ани — Славе придёт сообщение в Telegram.
 -- insert into public.signals(sender, kind, tone, label) values ('anya','ok','warm','Проверка связи');
