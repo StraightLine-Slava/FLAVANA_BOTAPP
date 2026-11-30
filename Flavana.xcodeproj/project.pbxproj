@@ -17,6 +17,8 @@
 		35A0019BCC3823CD268EF0A5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881453AC5C0212F4F3132131 /* Theme.swift */; };
 		D777A5ADDA1BA0F4DBAF8727 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B58B2FC89C30513E5D34080C /* Assets.xcassets */; };
 		39CA2D6E8E1399CA430452B7 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 95F91EFA189DA60320F57D9F /* Supabase */; };
+		A1F1EA5700000000000000B2 /* HeartStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA5700000000000000A1 /* HeartStage.swift */; };
+		A1F1EA5700000000000000D4 /* CoupleStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA5700000000000000C3 /* CoupleStage.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +33,8 @@
 		B58B2FC89C30513E5D34080C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		102DE2A2AE766BE3209864BC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F2AAA8631D38FAF699B78BA9 /* Flavana.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Flavana.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1F1EA5700000000000000A1 /* HeartStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartStage.swift; sourceTree = "<group>"; };
+		A1F1EA5700000000000000C3 /* CoupleStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoupleStage.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,9 +61,11 @@
 			isa = PBXGroup;
 			children = (
 				9B525C340B2220E97B19C12E /* CareSheet.swift */,
+				A1F1EA5700000000000000C3 /* CoupleStage.swift */,
 				F7EA857F16F4BA18D7820002 /* Config.swift */,
 				6C1ACAEF0E0A3690DE749EE2 /* FeedSection.swift */,
 				1D512DA37AADB87AD431BE8D /* FlavanaApp.swift */,
+				A1F1EA5700000000000000A1 /* HeartStage.swift */,
 				93D9582C45138D6C69D42F34 /* HomeView.swift */,
 				8B4EFE066E4E15DF67EF08EE /* Models.swift */,
 				06A6D7A0B8D084F5E71EAD24 /* SignalStore.swift */,
@@ -155,9 +161,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				E4779809221CFCF0D009F833 /* CareSheet.swift in Sources */,
+				A1F1EA5700000000000000D4 /* CoupleStage.swift in Sources */,
 				93F0238EB28B4FA7010E2A59 /* Config.swift in Sources */,
 				0D230FC175B5E9191B3F1502 /* FeedSection.swift in Sources */,
 				3EA37350CB902F30D824C760 /* FlavanaApp.swift in Sources */,
+				A1F1EA5700000000000000B2 /* HeartStage.swift in Sources */,
 				826EF8E79D50C9109D0779D0 /* HomeView.swift in Sources */,
 				E0FADF967BE69B1E9F5982E1 /* Models.swift in Sources */,
 				41DBC175630FB333834ABD1D /* SignalStore.swift in Sources */,

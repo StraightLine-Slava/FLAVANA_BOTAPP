@@ -19,6 +19,12 @@ struct HomeView: View {
                 header
                 StatusPill(me: me)
                 if !Config.isConfigured { setupBanner }
+                CoupleStage(me: me) { ok, isHammer in
+                    show(ok ? "Сигнал ушёл \(me.other.dative)" : "Нет связи. Сигнал не ушёл.")
+                    if ok && isHammer {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { askToCall = true }
+                    }
+                }
                 signalsSection
                 questionCard
                 callCard
@@ -84,8 +90,8 @@ struct HomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Wordmark(size: 60)
-            Text("сигнал раньше обиды").font(Theme.italic(21)).foregroundStyle(Theme.muted)
+            Wordmark(size: 46)
+            Text("сигнал раньше обиды").font(Theme.italic(19)).foregroundStyle(Theme.muted)
         }
     }
 
@@ -102,7 +108,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Eyebrow(text: "Отправить сигнал")
-                Text("Что сказать \(me.other.dative)?").font(Theme.display(28)).foregroundStyle(Theme.ink)
+                Text("Или словами").font(Theme.display(28)).foregroundStyle(Theme.ink)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(SignalKind.all) { kind in
