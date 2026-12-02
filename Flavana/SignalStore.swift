@@ -13,6 +13,7 @@ final class SignalStore: ObservableObject {
     @Published private(set) var connection: Connection = .connecting
     @Published private(set) var traits: [Trait] = []
     @Published private(set) var couple: Couple?
+    @Published private(set) var messages: [Message] = []
 
     private let bucket = "flavana"
 
@@ -43,6 +44,7 @@ final class SignalStore: ObservableObject {
         let replyChanges = channel.postgresChange(AnyAction.self, schema: "public", table: "replies")
         let traitChanges = channel.postgresChange(AnyAction.self, schema: "public", table: "traits")
         let coupleChanges = channel.postgresChange(AnyAction.self, schema: "public", table: "couple")
+        let messageChanges = channel.postgresChange(AnyAction.self, schema: "public", table: "messages")
         await channel.subscribe()
 
         await withTaskGroup(of: Void.self) { group in
@@ -50,6 +52,7 @@ final class SignalStore: ObservableObject {
             group.addTask { for await _ in replyChanges { await self.reload() } }
             group.addTask { for await _ in traitChanges { await self.reloadProfiles() } }
             group.addTask { for await _ in coupleChanges { await self.reloadProfiles() } }
+            group.addTask { for await _ in messageChanges { await self.reloadMessages() } }
         }
     }
 
@@ -69,6 +72,51 @@ final class SignalStore: ObservableObject {
             connection = .offline
         }
         await reloadProfiles()
+        await reloadMessages()
+    }
+
+    // MARK: чат
+
+    func reloadMessages() async {
+        guard Config.isConfigured else { return }
+        if let rows: [Message] = try? await client.from("messages").select()
+            .order("created_at", ascending: false).limit(300).execute().value {
+            let sorted = Array(rows.reversed())
+            if sorted != messages { messages = sorted }
+        }
+    }
+
+    @discardableResult
+    func sendMessage(_ message: NewMessage) async -> Bool {
+        do {
+            try await client.from("messages").insert(message).execute()
+            await reloadMessages()
+            return true
+        } catch { return false }
+    }
+
+    func unread(for me: Person) -> Int {
+        messages.filter { $0.sender == me.other && $0.readAt == nil }.count
+    }
+
+    func markRead(for me: Person) async {
+        guard unread(for: me) > 0 else { return }
+        _ = try? await client.from("messages")
+            .update(["read_at": ISO8601DateFormatter().string(from: Date())])
+            .eq("sender", value: me.other.rawValue)
+            .is("read_at", value: nil)
+            .execute()
+        await reloadMessages()
+    }
+
+    // MARK: уведомления
+
+    func saveDevice(token: String, role: Person, environment: String) async {
+        guard Config.isConfigured else { return }
+        struct Device: Encodable { let token: String; let role: Person; let env: String }
+        _ = try? await client.from("devices")
+            .upsert(Device(token: token, role: role, env: environment), onConflict: "token")
+            .execute()
     }
 
     /// Статусы и общее фото. Ошибки здесь не ломают ленту (например, если 002_profiles.sql ещё не запущен).

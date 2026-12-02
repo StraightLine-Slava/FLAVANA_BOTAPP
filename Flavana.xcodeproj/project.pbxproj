@@ -19,6 +19,8 @@
 		39CA2D6E8E1399CA430452B7 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 95F91EFA189DA60320F57D9F /* Supabase */; };
 		A1F1EA5700000000000000B2 /* HeartStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA5700000000000000A1 /* HeartStage.swift */; };
 		A1F1EA5700000000000000D4 /* CoupleStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA5700000000000000C3 /* CoupleStage.swift */; };
+		A1F1EA5700000000000000F6 /* Push.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA5700000000000000E5 /* Push.swift */; };
+		A1F1EA570000000000000118 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA570000000000000107 /* ChatView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +37,9 @@
 		F2AAA8631D38FAF699B78BA9 /* Flavana.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Flavana.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1F1EA5700000000000000A1 /* HeartStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartStage.swift; sourceTree = "<group>"; };
 		A1F1EA5700000000000000C3 /* CoupleStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoupleStage.swift; sourceTree = "<group>"; };
+		A1F1EA5700000000000000E5 /* Push.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Push.swift; sourceTree = "<group>"; };
+		A1F1EA570000000000000107 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+		A1F1EA570000000000000129 /* Flavana.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Flavana.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -61,6 +66,8 @@
 			isa = PBXGroup;
 			children = (
 				9B525C340B2220E97B19C12E /* CareSheet.swift */,
+				A1F1EA570000000000000107 /* ChatView.swift */,
+				A1F1EA5700000000000000E5 /* Push.swift */,
 				A1F1EA5700000000000000C3 /* CoupleStage.swift */,
 				F7EA857F16F4BA18D7820002 /* Config.swift */,
 				6C1ACAEF0E0A3690DE749EE2 /* FeedSection.swift */,
@@ -72,6 +79,7 @@
 				881453AC5C0212F4F3132131 /* Theme.swift */,
 				B58B2FC89C30513E5D34080C /* Assets.xcassets */,
 				102DE2A2AE766BE3209864BC /* Info.plist */,
+				A1F1EA570000000000000129 /* Flavana.entitlements */,
 			);
 			path = Flavana;
 			sourceTree = "<group>";
@@ -161,6 +169,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				E4779809221CFCF0D009F833 /* CareSheet.swift in Sources */,
+				A1F1EA570000000000000118 /* ChatView.swift in Sources */,
+				A1F1EA5700000000000000F6 /* Push.swift in Sources */,
 				A1F1EA5700000000000000D4 /* CoupleStage.swift in Sources */,
 				93F0238EB28B4FA7010E2A59 /* Config.swift in Sources */,
 				0D230FC175B5E9191B3F1502 /* FeedSection.swift in Sources */,
@@ -233,6 +243,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Flavana/Flavana.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -256,6 +267,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Flavana/Flavana.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";

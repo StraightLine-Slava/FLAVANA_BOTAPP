@@ -5,7 +5,7 @@
 Как сообщения доходят наверняка:
 - всё хранится в **Supabase**;
 - открытое приложение получает новое мгновенно (realtime) и дополнительно проверяет каждые 20 секунд и при каждом открытии;
-- закрытое приложение: **Telegram-бот** сразу пишет второму человеку, что пришёл сигнал или ответ.
+- закрытое приложение: **пуш-уведомление** от FLAVANA (см. раздел 003 внизу).
 
 ---
 
@@ -71,3 +71,47 @@ Xcode сам скачает пакет Supabase (подожди, пока вни
 ## Безопасность
 
 Ключ anon лежит внутри приложения. Он позволяет только читать и добавлять сигналы, но не удалять их и не видеть chat_id. Для приложения на двоих этого достаточно. Не публикуй сборку в App Store с этим ключом.
+
+---
+
+## Уведомления от приложения и чат (003)
+
+С этого шага уведомления приходят пушем от самого FLAVANA, Telegram больше не используется.
+
+### 1. Ключ APNs (один раз)
+1. developer.apple.com → **Certificates, IDs & Profiles → Keys → +**.
+2. Имя `FLAVANA Push`, галочка **Apple Push Notifications service (APNs)** → Continue → Register.
+3. **Скачай `.p8`** (скачать можно только один раз) и запиши **Key ID**.
+4. **Team ID** указан в **Membership details** (или справа вверху в портале).
+
+### 2. База
+В SQL Editor запусти `supabase/003_push_chat.sql`, потом выполни:
+```sql
+select decrypted_secret from vault.decrypted_secrets where name = 'flavana_push_secret';
+```
+и скопируй результат.
+
+### 3. Функция flavana-push
+Supabase → **Edge Functions → Deploy a new function → Via Editor**:
+- имя **`flavana-push`**;
+- вставь код из `supabase/functions/flavana-push/index.ts` → Deploy;
+- в настройках функции **выключи «Verify JWT»** (функцию защищает свой секрет).
+
+**Edge Functions → Secrets**, добавь:
+
+| Имя | Значение |
+|---|---|
+| `APNS_TEAM_ID` | Team ID |
+| `APNS_KEY_ID` | Key ID |
+| `APNS_PRIVATE_KEY` | всё содержимое `.p8`, вместе со строками BEGIN/END |
+| `APNS_BUNDLE_ID` | `com.radiukov.flavana` |
+| `FLAVANA_PUSH_SECRET` | значение из шага 2 |
+
+### 4. Xcode
+Проект уже содержит `Flavana.entitlements` с Push Notifications. При ⌘R Xcode сам включит пуши для App ID. Если появится ошибка подписи, открой **Signing & Capabilities** и нажми **+ Capability → Push Notifications**.
+
+При первом запуске приложение спросит разрешение на уведомления, нажми **Разрешить**.
+
+### Проверка
+Аня пишет тебе в чат, и на твоём телефоне появляется пуш «Аня: …». Нажатие на пуш открывает чат.
+Если пуш не пришёл: **Edge Functions → flavana-push → Logs** покажет ответ Apple (например, `BadDeviceToken` или `InvalidProviderToken`, то есть неверный Key ID, Team ID или ключ).

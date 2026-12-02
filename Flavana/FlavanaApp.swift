@@ -2,7 +2,9 @@ import SwiftUI
 
 @main
 struct FlavanaApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = SignalStore()
+    @StateObject private var push = PushCenter.shared
     @AppStorage("me") private var meRaw = ""
     @Environment(\.scenePhase) private var phase
 
@@ -19,7 +21,17 @@ struct FlavanaApp: App {
             .tint(Theme.ink)
             .task { store.start() }
             .onChange(of: phase) { _, newPhase in
-                if newPhase == .active { Task { await store.reload() } }
+                if newPhase == .active {
+                    push.clearBadge()
+                    Task { await store.reload() }
+                }
+            }
+            .task(id: "\(meRaw)|\(push.token ?? "")") {
+                guard let me = Person(rawValue: meRaw) else { return }
+                if push.token == nil { await push.requestAuthorization() }
+                if let token = push.token {
+                    await store.saveDevice(token: token, role: me, environment: push.environment)
+                }
             }
         }
     }

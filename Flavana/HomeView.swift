@@ -11,6 +11,8 @@ struct HomeView: View {
     @State private var askToCall = false
     @State private var toast: String?
     @State private var confirmSwitch = false
+    @State private var showChat = false
+    @ObservedObject private var push = PushCenter.shared
 
     var body: some View {
         ScrollView {
@@ -32,7 +34,7 @@ struct HomeView: View {
             }
             .padding(.horizontal, 18)
             .padding(.top, 8)
-            .padding(.bottom, 40)
+            .padding(.bottom, 96)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.bg.ignoresSafeArea())
@@ -69,6 +71,20 @@ struct HomeView: View {
             }
         }
         .animation(.spring(duration: 0.3), value: toast)
+        .overlay(alignment: .bottomTrailing) {
+            ChatButton(unread: store.unread(for: me)) { showChat = true }
+                .padding(.trailing, 18)
+                .padding(.bottom, toast == nil ? 18 : 74)
+        }
+        .fullScreenCover(isPresented: $showChat) {
+            ChatView(me: me)
+        }
+        .onChange(of: push.openChat) { _, open in
+            if open { showChat = true; push.openChat = false }
+        }
+        .onAppear {
+            if push.openChat { showChat = true; push.openChat = false }
+        }
     }
 
     private func show(_ text: String) {
