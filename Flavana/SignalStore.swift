@@ -63,7 +63,7 @@ final class SignalStore: ObservableObject {
                 .from("signals")
                 .select("*, replies(*)")
                 .order("created_at", ascending: false)
-                .limit(60)
+                .limit(200)
                 .execute()
                 .value
             signals = rows
@@ -126,7 +126,7 @@ final class SignalStore: ObservableObject {
             .order("created_at", ascending: false).limit(100).execute().value {
             traits = rows
         }
-        if let rows: [Couple] = try? await client.from("couple").select("photo_path, slava_left")
+        if let rows: [Couple] = try? await client.from("couple").select()
             .eq("id", value: 1).limit(1).execute().value, let first = rows.first, first != couple {
             couple = first
         }
@@ -163,8 +163,22 @@ final class SignalStore: ObservableObject {
         } catch { return false }
     }
 
+    var sinceDate: Date? {
+        guard let s = couple?.since else { return nil }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = .current
+        return f.date(from: String(s.prefix(10)))
+    }
+
+    func setSince(_ date: Date) async {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = .current
+        let value = f.string(from: date)
+        couple?.since = value
+        _ = try? await client.from("couple").update(["since": value]).eq("id", value: 1).execute()
+        await reloadProfiles()
+    }
+
     func setSlavaLeft(_ value: Bool) async {
-        couple = Couple(photo_path: couple?.photo_path, slava_left: value)
+        couple = Couple(photo_path: couple?.photo_path, slava_left: value, since: couple?.since)
         _ = try? await client.from("couple")
             .upsert(CoupleRow(photo_path: couple?.photo_path, slava_left: value)).execute()
         await reloadProfiles()

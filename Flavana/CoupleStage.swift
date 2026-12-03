@@ -28,6 +28,7 @@ struct NewTrait: Encodable, Sendable {
 struct Couple: Codable, Sendable, Equatable {
     var photo_path: String?
     var slava_left: Bool
+    var since: String?
 }
 
 struct CoupleRow: Encodable, Sendable {
@@ -58,6 +59,8 @@ enum TraitPresets {
 struct CouplePhoto: View {
     let url: URL?
     let focus: CGFloat
+    /// Картинка из приложения, если своё фото ещё не загружено.
+    var fallback: String? = nil
 
     var body: some View {
         GeometryReader { geo in
@@ -70,17 +73,26 @@ struct CouplePhoto: View {
                         if let image = phase.image {
                             image.resizable().scaledToFill()
                         } else {
-                            placeholder
+                            fallbackView
                         }
                     }
                 } else {
-                    placeholder
+                    fallbackView
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: align)
             .scaleEffect(zoom, anchor: anchor)
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
+        }
+    }
+
+    @ViewBuilder
+    private var fallbackView: some View {
+        if let fallback, UIImage(named: fallback) != nil {
+            Image(fallback).resizable().scaledToFill()
+        } else {
+            placeholder
         }
     }
 
@@ -105,8 +117,10 @@ struct CoupleStage: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var uploading = false
     @State private var addingFor: Person?
+    @State private var flipped = false
+    @State private var settingSince = false
 
-    private let height: CGFloat = 640
+    private let height: CGFloat = 600
 
     private var left: Person { (store.couple?.slava_left ?? true) ? .slava : .anya }
     private var right: Person { left.other }
@@ -114,13 +128,13 @@ struct CoupleStage: View {
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
-                ProfilePage(person: left, side: -1, me: me, url: store.photoURL) { addingFor = left }
+                ProfilePage(person: left, side: -1, me: me) { addingFor = left }
                     .containerRelativeFrame(.horizontal)
                     .id(0)
                 usPage
                     .containerRelativeFrame(.horizontal)
                     .id(1)
-                ProfilePage(person: right, side: 1, me: me, url: store.photoURL) { addingFor = right }
+                ProfilePage(person: right, side: 1, me: me) { addingFor = right }
                     .containerRelativeFrame(.horizontal)
                     .id(2)
             }
@@ -138,6 +152,9 @@ struct CoupleStage: View {
             AddTraitSheet(person: person, me: me)
                 .presentationDetents([.medium, .large])
                 .presentationCornerRadius(28)
+        }
+        .sheet(isPresented: $settingSince) {
+            SinceSheet().presentationDetents([.large]).presentationCornerRadius(28)
         }
         .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { _, item in
@@ -184,42 +201,56 @@ struct CoupleStage: View {
 
     private var usPage: some View {
         ZStack(alignment: .bottom) {
-            CouplePhoto(url: store.photoURL, focus: 0)
-                .overlay(Color.black.opacity(0.25))
+            CouplePhoto(url: store.photoURL, focus: 0, fallback: "default-us")
+                .overlay(Color.black.opacity(flipped ? 0.45 : 0.15))
                 .visualEffect { content, proxy in
                     content.offset(x: -proxy.frame(in: .scrollView).minX * 0.45)
                 }
-            LinearGradient(colors: [.clear, Color(hex: 0x1A0B10).opacity(0.75), Color(hex: 0x1A0B10)],
-                           startPoint: .init(x: 0.5, y: 0.15), endPoint: .init(x: 0.5, y: 0.72))
+            LinearGradient(colors: [.clear, Color(hex: 0x1A0B10).opacity(0.7), Color(hex: 0x1A0B10)],
+                           startPoint: .init(x: 0.5, y: 0.25), endPoint: .init(x: 0.5, y: 0.82))
 
-            if store.photoURL == nil {
-                VStack(spacing: 10) {
-                    Image(systemName: "photo.on.rectangle.angled").font(.system(size: 30))
-                    Text("Добавьте ваше общее фото").font(.subheadline.weight(.semibold))
-                    Button("Выбрать фото") { showPicker = true }
-                        .font(.footnote.weight(.bold))
-                        .padding(.horizontal, 16).padding(.vertical, 9)
-                        .background(Color.white.opacity(0.16), in: Capsule())
+            ZStack(alignment: .bottom) {
+                HeartStage(me: me, backdrop: false, heartHeight: 280, onSent: onSent)
+                    .opacity(flipped ? 0 : 1)
+                    .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                    .allowsHitTesting(!flipped)
+                RelationsBoard(stats: Stats.relation(signals: store.signals, messages: store.messages, since: store.sinceDate)) {
+                    settingSince = true
                 }
-                .foregroundStyle(.white)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(.top, 86)
+                .padding(14)
+                .opacity(flipped ? 1 : 0)
+                .rotation3DEffect(.degrees(flipped ? 0 : -180), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                .allowsHitTesting(flipped)
             }
-
-            HeartStage(me: me, backdrop: false, heartHeight: 290, onSent: onSent)
-                .visualEffect { content, proxy in
-                    let x = proxy.frame(in: .scrollView).minX
-                    return content
-                        .scaleEffect(1 - min(abs(x) / 1600, 0.2))
-                        .opacity(1 - min(abs(x) / 340, 1))
-                }
+            .visualEffect { content, proxy in
+                let x = proxy.frame(in: .scrollView).minX
+                return content
+                    .scaleEffect(1 - min(abs(x) / 1600, 0.2))
+                    .opacity(1 - min(abs(x) / 340, 1))
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            Button {
+                withAnimation(.spring(duration: 0.7, bounce: 0.2)) { flipped.toggle() }
+                UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+            } label: {
+                Image(systemName: flipped ? "heart.fill" : "chart.bar.fill")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(Color.black.opacity(0.35), in: Circle())
+            }
+            .accessibilityLabel(flipped ? "Показать сердце" : "Таблица отношений")
+            .padding(14)
+            .padding(.top, 40)
         }
         .overlay(alignment: .topTrailing) {
             Menu {
-                Button { showPicker = true } label: { Label("Выбрать фото", systemImage: "photo") }
+                Button { showPicker = true } label: { Label("Своё общее фото", systemImage: "photo") }
                 Button {
                     Task { await store.setSlavaLeft(!(store.couple?.slava_left ?? true)) }
                 } label: { Label("Поменять нас местами", systemImage: "arrow.left.arrow.right") }
+                Button { settingSince = true } label: { Label("Дата, когда мы вместе", systemImage: "calendar") }
             } label: {
                 Group {
                     if uploading { ProgressView().tint(.white) } else { Image(systemName: "camera.fill") }
@@ -241,17 +272,16 @@ struct ProfilePage: View {
     let person: Person
     let side: CGFloat
     let me: Person
-    let url: URL?
     let onAdd: () -> Void
 
     @EnvironmentObject private var store: SignalStore
 
     private var accent: Color { person == .anya ? Color(hex: 0xFF7385) : Color(hex: 0x8FA9DE) }
-    private var traits: [Trait] { Array(store.traits.filter { $0.person == person }.prefix(8)) }
+    private var traits: [Trait] { Array(store.traits.filter { $0.person == person }.prefix(6)) }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            CouplePhoto(url: url, focus: side)
+            CouplePhoto(url: nil, focus: 0, fallback: "default-\(person.rawValue)")
                 .visualEffect { content, proxy in
                     content.offset(x: -proxy.frame(in: .scrollView).minX * 0.45)
                 }
@@ -279,6 +309,14 @@ struct ProfilePage: View {
                         .offset(x: x * 0.6)
                         .opacity(1 - min(abs(x) / 260, 1))
                 }
+
+                let st = Stats.person(person, signals: store.signals)
+                VStack(spacing: 10) {
+                    StatRow(label: "Нежность", value: st.tenderness, text: "\(st.tendernessCount) за неделю", color: accent)
+                    StatRow(label: "Отзывчивость", value: st.responsiveness, text: "\(Int((st.responsiveness * 100).rounded()))%")
+                    StatRow(label: "Скорость ответа", value: st.speed, text: st.speedText)
+                }
+                .padding(.bottom, 4)
 
                 if traits.isEmpty {
                     Text(person == me ? "Расскажи, как ты сейчас." : "\(person.name) пока ничего не \(person.g("добавила", "добавил")).")

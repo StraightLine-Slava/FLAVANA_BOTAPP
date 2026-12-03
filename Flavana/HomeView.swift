@@ -1,53 +1,53 @@
 import SwiftUI
 
+/// Главный экран. Принцип: одна сцена, одно действие, ничего лишнего.
+/// Видно только то, что требует внимания прямо сейчас; всё остальное — по запросу.
 struct HomeView: View {
     let me: Person
     @EnvironmentObject private var store: SignalStore
     @AppStorage("me") private var meRaw = ""
     @Environment(\.openURL) private var openURL
+    @ObservedObject private var push = PushCenter.shared
 
-    @State private var careKind: SignalKind?
-    @State private var question = ""
+    @State private var showSignals = false
+    @State private var showChat = false
     @State private var askToCall = false
     @State private var toast: String?
     @State private var confirmSwitch = false
-    @State private var showChat = false
-    @ObservedObject private var push = PushCenter.shared
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 30) {
-                topBar
+            VStack(alignment: .leading, spacing: 18) {
                 header
-                StatusPill(me: me)
-                if !Config.isConfigured { setupBanner }
+                if let pending = store.pendingCare(for: me) {
+                    FeedItem(signal: pending, me: me, showToast: show)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
                 CoupleStage(me: me) { ok, isHammer in
                     show(ok ? "Сигнал ушёл \(me.other.dative)" : "Нет связи. Сигнал не ушёл.")
                     if ok && isHammer {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { askToCall = true }
                     }
                 }
-                signalsSection
-                questionCard
-                callCard
-                FeedSection(me: me, showToast: show)
+                actions
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 8)
-            .padding(.bottom, 96)
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 24)
+            .animation(.spring(duration: 0.4), value: store.pendingCare(for: me)?.id)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .scrollIndicators(.hidden)
         .background(Theme.bg.ignoresSafeArea())
         .refreshable { await store.reload() }
-        .sheet(item: $careKind) { kind in
-            CareSheet(me: me, kind: kind) { sent in
-                guard sent else { return }
-                show("Сигнал ушёл \(me.other.dative)")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { askToCall = true }
+        .sheet(isPresented: $showSignals) {
+            SignalsSheet(me: me) { text, isCare in
+                show(text)
+                if isCare { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { askToCall = true } }
             }
             .presentationDetents([.large])
             .presentationCornerRadius(28)
         }
+        .fullScreenCover(isPresented: $showChat) { ChatView(me: me) }
         .alert("Сигнал отправлен", isPresented: $askToCall) {
             if Telegram.id(me.other) != nil {
                 Button("Позвонить \(me.other.dative)") { Telegram.open(me.other, with: openURL) }
@@ -71,14 +71,6 @@ struct HomeView: View {
             }
         }
         .animation(.spring(duration: 0.3), value: toast)
-        .overlay(alignment: .bottomTrailing) {
-            ChatButton(unread: store.unread(for: me)) { showChat = true }
-                .padding(.trailing, 18)
-                .padding(.bottom, toast == nil ? 18 : 74)
-        }
-        .fullScreenCover(isPresented: $showChat) {
-            ChatView(me: me)
-        }
         .onChange(of: push.openChat) { _, open in
             if open { showChat = true; push.openChat = false }
         }
@@ -92,99 +84,158 @@ struct HomeView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { if toast == text { toast = nil } }
     }
 
-    // MARK: sections
-
-    private var topBar: some View {
-        HStack {
-            Text("Ты: ").foregroundColor(Theme.muted) + Text(me.name).fontWeight(.semibold).foregroundColor(Theme.ink)
-            Spacer()
-            Button("сменить") { confirmSwitch = true }
-                .font(.footnote).foregroundStyle(Theme.muted)
-        }
-        .font(.footnote)
-    }
-
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Wordmark(size: 46)
-            Text("сигнал раньше обиды").font(Theme.italic(19)).foregroundStyle(Theme.muted)
+        HStack(alignment: .center) {
+            Wordmark(size: 26)
+                .fixedSize()
+            Spacer()
+            let stars = Stats.hurtStars(for: me, signals: store.signals)
+            if stars > 0 {
+                HurtStars(count: stars)
+            } else if store.connection == .offline {
+                Text("нет связи").font(.caption).foregroundStyle(Theme.muted)
+            }
+            Menu {
+                Text("Ты: \(me.name)")
+                Button("Сменить, кто держит телефон") { confirmSwitch = true }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
         }
     }
 
-    private var setupBanner: some View {
-        Text("Заполни Config.swift: адрес Supabase и ключ. Без них сигналы не уходят.")
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Theme.care)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.careSoft, in: RoundedRectangle(cornerRadius: 14))
+    private var actions: some View {
+        HStack(spacing: 10) {
+            ActionButton(title: "Сигнал", icon: "sparkles", primary: true) { showSignals = true }
+            ActionButton(title: "Чат", icon: "bubble.left.fill", badge: store.unread(for: me)) { showChat = true }
+            ActionButton(title: "Звонок", icon: "phone.fill") { Telegram.open(me.other, with: openURL) }
+                .disabled(Telegram.id(me.other) == nil)
+        }
     }
+}
 
-    private var signalsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Eyebrow(text: "Отправить сигнал")
-                Text("Или словами").font(Theme.display(28)).foregroundStyle(Theme.ink)
+struct ActionButton: View {
+    let title: String
+    let icon: String
+    var primary = false
+    var badge = 0
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 18, weight: .semibold))
+                Text(title).font(.footnote.weight(.semibold))
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(SignalKind.all) { kind in
-                    SignalTile(kind: kind, me: me) {
-                        if kind.tone == .care {
-                            careKind = kind
-                        } else {
-                            Task {
-                                let ok = await store.send(NewSignal(sender: me, kind: kind.id, tone: .warm,
-                                                                    label: kind.label(for: me), said_before: nil,
-                                                                    needs: [], body: nil))
-                                ok ? Haptic.success() : Haptic.error()
-                                show(ok ? "Сигнал ушёл \(me.other.dative)" : "Нет связи. Сигнал не ушёл.")
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .foregroundStyle(primary ? Theme.bg : Theme.ink)
+            .background(primary ? Theme.ink : Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(primary ? Color.clear : Theme.line))
+            .overlay(alignment: .topTrailing) {
+                if badge > 0 {
+                    Text("\(min(badge, 99))")
+                        .font(.caption2.weight(.heavy)).foregroundStyle(.white)
+                        .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
+                        .background(Theme.care, in: Capsule())
+                        .padding(8)
+                }
+            }
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(badge > 0 ? "\(title), новых: \(badge)" : title)
+    }
+}
+
+/// Всё, что раньше лежало на главном экране: сигналы словами, вопрос, история.
+struct SignalsSheet: View {
+    let me: Person
+    let onSent: (String, Bool) -> Void
+
+    @EnvironmentObject private var store: SignalStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var careKind: SignalKind?
+    @State private var question = ""
+    @State private var showHistory = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Eyebrow(text: "Сигнал \(me.other.dative)")
+                    Text("Что сейчас?").font(Theme.display(30)).foregroundStyle(Theme.ink)
+                }
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(SignalKind.all) { kind in
+                        SignalTile(kind: kind, me: me) {
+                            if kind.tone == .care {
+                                careKind = kind
+                            } else {
+                                Task {
+                                    let ok = await store.send(NewSignal(sender: me, kind: kind.id, tone: .warm,
+                                                                        label: kind.label(for: me), said_before: nil,
+                                                                        needs: [], body: nil))
+                                    ok ? Haptic.success() : Haptic.error()
+                                    if ok { dismiss() }
+                                    onSent(ok ? "Сигнал ушёл \(me.other.dative)" : "Нет связи. Сигнал не ушёл.", false)
+                                }
                             }
                         }
                     }
                 }
-            }
-        }
-    }
 
-    private var questionCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Eyebrow(text: "Вопрос")
-            Text("Задать вопрос \(me.other.dative)").font(Theme.display(24)).foregroundStyle(Theme.ink)
-            TextField("Например: во сколько ты освободишься?", text: $question, axis: .vertical)
-                .lineLimit(2...5)
-                .padding(14)
-                .background(Theme.sunk, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            Button("Отправить вопрос") {
-                let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !text.isEmpty else { return }
-                Task {
-                    let ok = await store.send(NewSignal(sender: me, kind: "question", tone: .warm, label: "Вопрос",
-                                                        said_before: nil, needs: [], body: text))
-                    if ok { question = ""; Haptic.success() } else { Haptic.error() }
-                    show(ok ? "Вопрос ушёл \(me.other.dative)" : "Нет связи. Вопрос не ушёл.")
+                VStack(alignment: .leading, spacing: 10) {
+                    Eyebrow(text: "Вопрос")
+                    HStack(alignment: .bottom, spacing: 8) {
+                        TextField("Во сколько освободишься?", text: $question, axis: .vertical)
+                            .lineLimit(1...4)
+                            .padding(14)
+                            .background(Theme.sunk, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        Button {
+                            let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !text.isEmpty else { return }
+                            Task {
+                                let ok = await store.send(NewSignal(sender: me, kind: "question", tone: .warm, label: "Вопрос",
+                                                                    said_before: nil, needs: [], body: text))
+                                if ok { question = ""; Haptic.success(); dismiss() } else { Haptic.error() }
+                                onSent(ok ? "Вопрос ушёл \(me.other.dative)" : "Нет связи. Вопрос не ушёл.", false)
+                            }
+                        } label: {
+                            Image(systemName: "arrow.up").font(.body.weight(.heavy))
+                                .foregroundStyle(Theme.bg)
+                                .frame(width: 48, height: 48)
+                                .background(Theme.ink, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
                 }
-            }
-            .buttonStyle(BigButtonStyle(fill: Theme.ink, fg: Theme.bg))
-            .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-        .card()
-    }
 
-    private var callCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button {
-                Telegram.open(me.other, with: openURL)
-            } label: {
-                Label("Позвонить \(me.other.dative)", systemImage: "phone.fill")
+                DisclosureGroup(isExpanded: $showHistory) {
+                    FeedSection(me: me, showToast: { _ in }).padding(.top, 10)
+                } label: {
+                    Text("История").font(.headline).foregroundStyle(Theme.ink)
+                }
+                .tint(Theme.muted)
             }
-            .buttonStyle(BigButtonStyle(fill: Theme.warm, fg: Theme.bg))
-            .disabled(Telegram.id(me.other) == nil)
-            Text(Telegram.id(me.other) == nil
-                 ? "Добавь Telegram ID \(me.other.genitive) в Config.swift."
-                 : "Откроется чат в Telegram, там нажми на трубку.")
-                .font(.footnote).foregroundStyle(Theme.muted)
+            .padding(20)
         }
-        .card()
+        .scrollDismissesKeyboard(.interactively)
+        .background(Theme.bg.ignoresSafeArea())
+        .sheet(item: $careKind) { kind in
+            CareSheet(me: me, kind: kind) { sent in
+                guard sent else { return }
+                dismiss()
+                onSent("Сигнал ушёл \(me.other.dative)", true)
+            }
+            .presentationDetents([.large])
+            .presentationCornerRadius(28)
+        }
     }
 }
 
@@ -208,7 +259,7 @@ struct SignalTile: View {
                 }
             }
             .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
             .background(Theme.soft(kind.tone), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(PressStyle())
@@ -219,47 +270,6 @@ struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(duration: 0.2), value: configuration.isPressed)
-    }
-}
-
-struct StatusPill: View {
-    let me: Person
-    @EnvironmentObject private var store: SignalStore
-    @State private var pulse = false
-
-    var body: some View {
-        let pending = store.pendingCare(for: me)
-        let lastFromOther = store.signals.first { $0.sender == me.other }
-        HStack(spacing: 10) {
-            Circle()
-                .fill(dotColor(pending: pending != nil))
-                .frame(width: 8, height: 8)
-                .scaleEffect(pending != nil && pulse ? 1.6 : 1)
-                .opacity(pending != nil && pulse ? 0.5 : 1)
-            Text(text(pending: pending, last: lastFromOther))
-                .font(.footnote.weight(pending != nil ? .semibold : .regular))
-                .foregroundStyle(pending != nil ? Theme.care : Theme.muted)
-        }
-        .padding(.horizontal, 14).padding(.vertical, 9)
-        .background(Theme.surface, in: Capsule())
-        .overlay(Capsule().stroke(Theme.line))
-        .onAppear { withAnimation(.easeInOut(duration: 0.8).repeatForever()) { pulse = true } }
-    }
-
-    private func dotColor(pending: Bool) -> Color {
-        if pending { return Theme.care }
-        return store.connection == .live ? Theme.warm : Theme.line
-    }
-
-    private func text(pending: Signal?, last: Signal?) -> String {
-        if let pending { return "\(me.other.name) ждёт ответа: \(pending.label.lowercased())" }
-        switch store.connection {
-        case .connecting: return "Подключаемся…"
-        case .offline: return "Нет связи, пробуем снова"
-        case .live:
-            if let last { return "Последний сигнал от \(me.other.genitive): \(last.createdAt.ago)" }
-            return "На связи"
-        }
     }
 }
 

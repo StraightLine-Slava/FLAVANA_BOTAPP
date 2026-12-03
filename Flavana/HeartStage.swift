@@ -198,11 +198,6 @@ struct HeartStage: View {
                 modeButton("Молоток", icon: "hammer.fill", value: .hammer)
             }
 
-            Text(mode == .love
-                 ? "Нажимай на сердце, чтобы отправить \(me.other.dative) тепло."
-                 : "Обидно? Ударь молотком по сердцу. \(me.other.name) сразу получит сигнал, что тебе больно.")
-                .font(.footnote)
-                .foregroundStyle(Color(hex: 0xC9AEB6))
 
             if count > 0 {
                 VStack(spacing: 8) {
