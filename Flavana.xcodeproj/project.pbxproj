@@ -22,6 +22,7 @@
 		A1F1EA5700000000000000F6 /* Push.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA5700000000000000E5 /* Push.swift */; };
 		A1F1EA570000000000000118 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA570000000000000107 /* ChatView.swift */; };
 		A1F1EA57000000000000014B /* Stats.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA57000000000000013A /* Stats.swift */; };
+		A1F1EA57000000000000016D /* Cinematic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1EA57000000000000015C /* Cinematic.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,6 +43,7 @@
 		A1F1EA570000000000000107 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		A1F1EA570000000000000129 /* Flavana.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Flavana.entitlements; sourceTree = "<group>"; };
 		A1F1EA57000000000000013A /* Stats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stats.swift; sourceTree = "<group>"; };
+		A1F1EA57000000000000015C /* Cinematic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cinematic.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,6 +70,7 @@
 			isa = PBXGroup;
 			children = (
 				9B525C340B2220E97B19C12E /* CareSheet.swift */,
+				A1F1EA57000000000000015C /* Cinematic.swift */,
 				A1F1EA57000000000000013A /* Stats.swift */,
 				A1F1EA570000000000000107 /* ChatView.swift */,
 				A1F1EA5700000000000000E5 /* Push.swift */,
@@ -172,6 +175,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E4779809221CFCF0D009F833 /* CareSheet.swift in Sources */,
+				A1F1EA57000000000000016D /* Cinematic.swift in Sources */,
 				A1F1EA57000000000000014B /* Stats.swift in Sources */,
 				A1F1EA570000000000000118 /* ChatView.swift in Sources */,
 				A1F1EA5700000000000000F6 /* Push.swift in Sources */,

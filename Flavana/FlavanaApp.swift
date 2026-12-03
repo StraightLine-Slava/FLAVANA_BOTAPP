@@ -7,12 +7,18 @@ struct FlavanaApp: App {
     @StateObject private var push = PushCenter.shared
     @AppStorage("me") private var meRaw = ""
     @Environment(\.scenePhase) private var phase
+    @State private var showIntro = true
 
     var body: some Scene {
         WindowGroup {
             Group {
                 if let me = Person(rawValue: meRaw) {
                     HomeView(me: me)
+                        .overlay {
+                            if showIntro && !UIAccessibility.isReduceMotionEnabled {
+                                HeartReveal { showIntro = false }
+                            }
+                        }
                 } else {
                     RoleView()
                 }

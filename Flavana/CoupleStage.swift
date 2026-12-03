@@ -191,7 +191,7 @@ struct CoupleStage: View {
                     .tracking(2)
                     .foregroundStyle(on ? Color.white : Color.white.opacity(0.5))
                 Capsule()
-                    .fill(on ? Color(hex: 0xFF7385) : .clear)
+                    .fill(on ? AnyShapeStyle(Sunset.gradient) : AnyShapeStyle(Color.clear))
                     .frame(width: 18, height: 3)
             }
         }
@@ -201,11 +201,17 @@ struct CoupleStage: View {
 
     private var usPage: some View {
         ZStack(alignment: .bottom) {
-            CouplePhoto(url: store.photoURL, focus: 0, fallback: "default-us")
-                .overlay(Color.black.opacity(flipped ? 0.45 : 0.15))
-                .visualEffect { content, proxy in
-                    content.offset(x: -proxy.frame(in: .scrollView).minX * 0.45)
+            Group {
+                if store.photoURL == nil {
+                    DepthPortrait(name: "default-us", dim: flipped ? 0.45 : 0.1)
+                } else {
+                    CouplePhoto(url: store.photoURL, focus: 0)
+                        .overlay(Color.black.opacity(flipped ? 0.45 : 0.15))
+                        .visualEffect { content, proxy in
+                            content.offset(x: -proxy.frame(in: .scrollView).minX * 0.45)
+                        }
                 }
+            }
             LinearGradient(colors: [.clear, Color(hex: 0x1A0B10).opacity(0.7), Color(hex: 0x1A0B10)],
                            startPoint: .init(x: 0.5, y: 0.25), endPoint: .init(x: 0.5, y: 0.82))
 
@@ -281,10 +287,7 @@ struct ProfilePage: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            CouplePhoto(url: nil, focus: 0, fallback: "default-\(person.rawValue)")
-                .visualEffect { content, proxy in
-                    content.offset(x: -proxy.frame(in: .scrollView).minX * 0.45)
-                }
+            DepthPortrait(name: "default-\(person.rawValue)")
             LinearGradient(colors: [.clear, .clear, Color(hex: 0x1A0B10).opacity(0.85), Color(hex: 0x1A0B10)],
                            startPoint: .top, endPoint: .bottom)
             LinearGradient(colors: [accent.opacity(0.28), .clear], startPoint: side < 0 ? .bottomLeading : .bottomTrailing, endPoint: .center)
@@ -295,13 +298,7 @@ struct ProfilePage: View {
                     Text(person == me ? "ЭТО ТЫ" : (person == .anya ? "ОНА" : "ОН"))
                         .font(.caption2.weight(.heavy)).tracking(3)
                         .foregroundStyle(accent)
-                    Text(person.name.uppercased())
-                        .font(Theme.display(64))
-                        .tracking(6)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .shadow(color: .black.opacity(0.4), radius: 12)
+                    GradientTitle(text: person.name, size: 84)
                 }
                 .visualEffect { content, proxy in
                     let x = proxy.frame(in: .scrollView).minX - 22
